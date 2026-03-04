@@ -1,0 +1,38 @@
+{
+  "expo": {
+    "name": "anygo-driver",
+    "slug": "anygo-driver",
+    "version": "1.0.2",
+    "orientation": "portrait",
+    "icon": "./assets/icon.png",
+    "scheme": "anygo-driver",
+    "splash": {
+      "image": "./assets/splash.png",
+      "resizeMode": "contain",
+      "backgroundColor": "#FF1E1E"
+    },
+    "android": {
+      "package": "com.anygodriver",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#FF1E1E",
+        "usesCleartextTraffic": true
+      },
+      "config": {
+        "googleMaps": {
+          "apiKey": "AIzaSyCe-FeBbj44cBU0lnDPbcL-w0fTKRp_HVo"
+        }
+      }
+    },
+    "plugins": [
+      "expo-font",
+      "expo-secure-store"
+    ],
+    "extra": {
+      "eas": {
+        "projectId": "c5de6dc2-9ac7-4e20-a41c-8e3302305792"
+      }
+    },
+    "owner": "girishphalak"
+  }
+}

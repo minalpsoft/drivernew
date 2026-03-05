@@ -6,17 +6,17 @@ import AppButton from '../components/AppButton';
 import { COLORS } from '../theme/colors';
 import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation, useRoute } from '@react-navigation/native';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { verifyOtpApi } from '../api/authService';
 import { Alert } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
-
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 export default function DriverVerification() {
   const navigation = useNavigation();
 
   const [otp, setOtp] = useState('');
   const [loading, setLoading] = useState(false);
-
+  const [timer, setTimer] = useState(60); // 1 minute
 
   const handleVerifyOtp = async () => {
     setLoading(true);
@@ -57,9 +57,47 @@ export default function DriverVerification() {
     }
   };
 
+  useEffect(() => {
+    if (timer === 0) return;
 
+    const interval = setInterval(() => {
+      setTimer((prev) => prev - 1);
+    }, 1000);
 
+    return () => clearInterval(interval);
+  }, [timer]);
 
+  const handleResendOtp = async () => {
+    try {
+      const mobile = await AsyncStorage.getItem('otp_mobile');
+
+      if (!mobile) {
+        Alert.alert('Error', 'Mobile number missing');
+        return;
+      }
+
+      const res = await fetch(`${API_BASE_URL}auth/resend-otp`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          mobile,
+          userType: 'driver',
+        }),
+      });
+
+      const data = await res.json();
+      console.log('RESEND OTP RESPONSE 👉', data);
+
+      if (!res.ok) throw data;
+
+      Alert.alert('Success', 'OTP resent successfully');
+
+      setTimer(60); // restart timer
+    } catch (error) {
+      console.log('RESEND OTP ERROR:', error);
+      Alert.alert('Error', 'Failed to resend OTP');
+    }
+  };
 
   return (
     <LinearGradient
@@ -90,6 +128,24 @@ export default function DriverVerification() {
         onPress={handleVerifyOtp}
         disabled={loading}
       />
+
+      {timer > 0 ? (
+        <Text style={{ textAlign: 'center', marginTop: 15 }}>
+          Resend OTP in {timer}s
+        </Text>
+      ) : (
+        <TouchableOpacity onPress={handleResendOtp}>
+          <Text
+            style={{
+              textAlign: 'center',
+              marginTop: 15,
+              color: COLORS.primary,
+              fontWeight: 'bold',
+            }}>
+            Resend OTP
+          </Text>
+        </TouchableOpacity>
+      )}
 
     </LinearGradient>
   );

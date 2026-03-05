@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Alert } from 'react-native';
 import AppLogo from '../components/AppLogo';
 import AppInput from '../components/AppInput';
 import AppButton from '../components/AppButton';
@@ -29,12 +29,25 @@ export default function LoginScreen() {
 
       if (res.token) {
         // success
-        navigation.replace("DriverDashboard"); // Dashboard / Tabs
+        navigation.replace("DriverDashboard");
       } else {
         Alert.alert("Login Failed", res.message || "Invalid credentials");
       }
     } catch (err) {
-      Alert.alert("Error", "Server error");
+      console.log("LOGIN ERROR:", err);
+
+      // Server down / network issue
+      if (!err.response) {
+        Alert.alert("Server Error", "Server is not responding");
+      }
+      // Wrong credentials
+      else if (err.response.status === 401) {
+        Alert.alert("Login Failed", "Invalid credentials");
+      }
+      // Other API errors
+      else {
+        Alert.alert("Error", err.response?.data?.message || "Something went wrong");
+      }
     } finally {
       setLoading(false);
     }
@@ -61,7 +74,7 @@ export default function LoginScreen() {
         rightIcon={showPassword ? "eye-off" : "eye"}
         onRightIconPress={() => setShowPassword(!showPassword)}
       />
-      <AppButton title={loading ? "Please wait..." : "Submit"} onPress={handleLogin} />
+      <AppButton title={loading ? "Logging in..." : "Submit"} onPress={handleLogin} />
 
       <View style={styles.links}>
         <Text style={styles.link} onPress={() => navigation.navigate('ForgotPassword')}>Forgot Password</Text>

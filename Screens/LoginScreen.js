@@ -7,6 +7,7 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { useNavigation } from '@react-navigation/native';
 import { loginApi } from '../api/authService';
 import { useState } from 'react';
+import AsyncStorage from '@react-native-async-storage/async-storage';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
@@ -28,6 +29,7 @@ export default function LoginScreen() {
       const res = await loginApi(mobile, password);
 
       if (res.token) {
+              await AsyncStorage.setItem("driverToken", res.token);
         // success
         navigation.replace("DriverDashboard");
       } else {

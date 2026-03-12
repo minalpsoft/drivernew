@@ -8,6 +8,9 @@ import { useNavigation } from '@react-navigation/native';
 import { loginApi } from '../api/authService';
 import { useState } from 'react';
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { registerForPushNotificationsAsync } from '../utils/notifications';
+const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
+import { registerFCM } from '../utils/fcm';
 
 export default function LoginScreen() {
   const navigation = useNavigation();
@@ -18,6 +21,60 @@ export default function LoginScreen() {
   const [showPassword, setShowPassword] = useState(false);
 
 
+  // const handleLogin = async () => {
+  //   if (!mobile || !password) {
+  //     Alert.alert("Error", "Mobile and password required");
+  //     return;
+  //   }
+
+  //   try {
+  //     setLoading(true);
+  //     const res = await loginApi(mobile, password);
+
+  //     if (res.token) {
+  //       await AsyncStorage.setItem("driverToken", res.token);
+
+  //       // Get push notification token
+  //       const expoToken = await registerForPushNotificationsAsync();
+
+  //       if (expoToken) {
+  //         await fetch(`${API_BASE_URL}driver/save-token`, {
+  //           method: "POST",
+  //           headers: {
+  //             "Content-Type": "application/json",
+  //             Authorization: `Bearer ${res.token}`,
+  //           },
+  //           body: JSON.stringify({
+  //             fcmToken: expoToken,
+  //           }),
+  //         });
+  //       }
+
+  //       // success
+  //       navigation.replace("DriverDashboard");
+  //     } else {
+  //       Alert.alert("Login Failed", res.message || "Invalid credentials");
+  //     }
+  //   } catch (err) {
+  //     console.log("LOGIN ERROR:", err);
+
+  //     // Server down / network issue
+  //     if (!err.response) {
+  //       Alert.alert("Server Error", "Server is not responding");
+  //     }
+  //     // Wrong credentials
+  //     else if (err.response.status === 401) {
+  //       Alert.alert("Login Failed", "Invalid credentials");
+  //     }
+  //     // Other API errors
+  //     else {
+  //       Alert.alert("Error", err.response?.data?.message || "Something went wrong");
+  //     }
+  //   } finally {
+  //     setLoading(false);
+  //   }
+  // };
+
   const handleLogin = async () => {
     if (!mobile || !password) {
       Alert.alert("Error", "Mobile and password required");
@@ -25,36 +82,31 @@ export default function LoginScreen() {
     }
 
     try {
-      setLoading(true);
-      const res = await loginApi(mobile, password);
+    const res = await loginApi(mobile, password);
 
-      if (res.token) {
-              await AsyncStorage.setItem("driverToken", res.token);
-        // success
-        navigation.replace("DriverDashboard");
-      } else {
-        Alert.alert("Login Failed", res.message || "Invalid credentials");
-      }
-    } catch (err) {
-      console.log("LOGIN ERROR:", err);
+    if (res.token) {
+      await AsyncStorage.setItem('driverToken', res.token);
 
-      // Server down / network issue
-      if (!err.response) {
-        Alert.alert("Server Error", "Server is not responding");
+      const fcmToken = await registerFCM();
+      if (fcmToken) {
+        await fetch(`${API_BASE_URL}driver/save-token`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${res.token}`,
+          },
+          body: JSON.stringify({ fcmToken }),
+        });
       }
-      // Wrong credentials
-      else if (err.response.status === 401) {
-        Alert.alert("Login Failed", "Invalid credentials");
-      }
-      // Other API errors
-      else {
-        Alert.alert("Error", err.response?.data?.message || "Something went wrong");
-      }
-    } finally {
+
+      navigation.replace('DriverDashboard');
+    }
+  } catch (err) {
+    console.log('LOGIN ERROR:', err);
+  } finally {
       setLoading(false);
     }
   };
-
 
   return (
     <LinearGradient

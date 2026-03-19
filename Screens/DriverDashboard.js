@@ -530,7 +530,7 @@ export default function DriverDashboard({ navigation }) {
                 <View style={styles.qrCard}>
 
                     <Image
-                        source={require('../assets/qr.jpg')}
+                        source={require('../assets/patil-sir-qr.jpeg')}
                         style={styles.qrImage}
                         resizeMode="contain"
                     />

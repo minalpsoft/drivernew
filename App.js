@@ -15,36 +15,58 @@ import TodayCard from './components/TodayCard';
 import Navigation from './Screens/Navigation';
 import ForgotPassword from './Screens/ForgotPassword';
 import ResetPassword from './Screens/ResetPassword';
-// import messaging from '@react-native-firebase/messaging';
-// import { Platform } from 'react';
-// import notifee from '@notifee/react-native';
+import messaging from '@react-native-firebase/messaging';
+import notifee, { EventType } from '@notifee/react-native';
+import { navigationRef } from './navigationRef';
+import { navigate } from './navigationRef';
+import { Platform, PermissionsAndroid } from 'react-native';
 
 const Stack = createNativeStackNavigator();
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
-// messaging().setBackgroundMessageHandler(async remoteMessage => {
-//   console.log('Message handled in the background!', remoteMessage);
-// });
 
 export default function App() {
   const [initialRoute, setInitialRoute] = useState(null);
 
-  // useEffect(() => {
-  //   if (Platform.OS === 'android') {
-  //     async function createChannel() {
-  //       await notifee.createChannel({
-  //         id: 'default',
-  //         name: 'Default Channel',
-  //         importance: 4, // HIGH
-  //       });
-  //     }
-  //     createChannel();
-  //   }
-  // }, []);
+  const registerFCMToken = async () => {
+    const hasPermission = await requestUserPermission();
 
-  // --------------------------
-  // LOGIN CHECK FUNCTION
-  // --------------------------
+    if (!hasPermission) return;
+
+    try {
+      const token = await messaging().getToken();
+      console.log('Driver FCM Token:', token);
+
+      const driverToken = await AsyncStorage.getItem('driverToken');
+
+      if (driverToken) {
+        await fetch(`${API_BASE_URL}driver/update-fcm-token`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+            Authorization: `Bearer ${driverToken}`,
+          },
+          body: JSON.stringify({ fcmToken: token }),
+        });
+      }
+    } catch (err) {
+      console.log('Error getting FCM token:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (Platform.OS === 'android') {
+      async function createChannel() {
+        await notifee.createChannel({
+          id: 'default',
+          name: 'Default Channel',
+          importance: 4, // HIGH
+        });
+      }
+      createChannel();
+    }
+  }, []);
+
   const checkLogin = async () => {
     try {
       const token = await AsyncStorage.getItem("driverToken");
@@ -60,6 +82,9 @@ export default function App() {
 
       if (res.ok) {
         setInitialRoute("DriverDashboard");
+        setTimeout(() => {
+          registerFCMToken();
+        }, 1000);
       } else {
         await AsyncStorage.removeItem("driverToken");
         setInitialRoute("Login");
@@ -72,75 +97,104 @@ export default function App() {
     }
   };
 
-  // useEffect(() => {
-  //   const testFCM = async () => {
-  //     const token = await messaging().getToken();
-  //     console.log('FCM Token on Device:', token);
-  //     alert('FCM Token: ' + token);
-  //   };
-  //   testFCM();
-  // }, []);
+  useEffect(() => {
+    const getToken = async () => {
+      try {
+        const token = await messaging().getToken();
+        console.log("Driver FCM Token:", token);
+        // alert("FCM Token: " + token); 
+      } catch (error) {
+        console.log("Error getting FCM token:", error);
+      }
+    };
 
-  // --------------------------
-  // PUSH NOTIFICATIONS SETUP
-  // --------------------------
-  // useEffect(() => {
-  //   const registerFCMToken = async () => {
-  //     try {
-  //       const authStatus = await messaging().requestPermission();
-  //       const enabled =
-  //         authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
-  //         authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+    getToken();
+  }, []);
 
-  //       if (!enabled) {
-  //         console.log('Push notifications permission not granted');
-  //         return;
-  //       }
+  useEffect(() => {
+    const unsubscribe = messaging().onMessage(async remoteMessage => {
+      console.log('Foreground message:', remoteMessage);
+      console.log('🔥 FULL MESSAGE:', JSON.stringify(remoteMessage, null, 2));
+      await notifee.displayNotification({
+        title: remoteMessage.data?.title || 'Notification',
+        body: remoteMessage.data?.body || '',
+        android: {
+          channelId: 'default',
+          pressAction: {
+            id: 'default',
+          },
+        },
+      });
+    });
 
-  //       // 🔹 Get FCM token
-  //       const token = await messaging().getToken();
-  //       console.log('Driver FCM Token:', token);
+    return unsubscribe;
+  }, []);
 
-  //       // 🔹 Send token to backend
-  //       const driverToken = await AsyncStorage.getItem('driverToken'); // auth token
-  //       if (driverToken) {
-  //         await fetch(`${API_BASE_URL}driver/update-fcm-token`, {
-  //           method: 'POST',
-  //           headers: {
-  //             'Content-Type': 'application/json',
-  //             Authorization: `Bearer ${driverToken}`,
-  //           },
-  //           body: JSON.stringify({ fcmToken: token }),
-  //         });
-  //       }
-  //     } catch (err) {
-  //       console.log('Error getting FCM token:', err);
-  //     }
-  //   };
-
-  //   registerFCMToken();
-  // }, []);
-
-  // useEffect(() => {
-  //   const unsubscribe = messaging().onMessage(async remoteMessage => {
-  //     Alert.alert(
-  //       remoteMessage.notification?.title ?? 'Notification',
-  //       remoteMessage.notification?.body ?? ''
-  //     );
-  //   });
-
-  //   return unsubscribe;
-  // }, []);
-  // --------------------------
-  // CHECK LOGIN ON APP START
-  // --------------------------
   useEffect(() => {
     checkLogin();
   }, []);
 
-  // --------------------------
-  // SHOW LOADING WHILE INITIAL ROUTE DETERMINED
-  // --------------------------
+  const requestUserPermission = async () => {
+    try {
+      if (Platform.OS === 'android' && Platform.Version >= 33) {
+        const granted = await PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+        );
+
+        if (granted !== PermissionsAndroid.RESULTS.GRANTED) {
+          console.log('Notification permission denied');
+          return false;
+        }
+      }
+
+      const authStatus = await messaging().requestPermission();
+      const enabled =
+        authStatus === messaging.AuthorizationStatus.AUTHORIZED ||
+        authStatus === messaging.AuthorizationStatus.PROVISIONAL;
+
+      if (!enabled) {
+        console.log('Permission not granted');
+        return false;
+      }
+
+      return true;
+    } catch (error) {
+      console.log('Permission error:', error);
+      return false;
+    }
+  };
+
+  useEffect(() => {
+    return notifee.onForegroundEvent(({ type, detail }) => {
+      if (type === EventType.PRESS) {
+        const bookingId = detail.notification?.data?.bookingId;
+
+        if (bookingId) {
+          console.log('Open booking:', bookingId);
+
+          // 👉 Navigate to screen (you’ll connect this next)
+          navigate('TodayCard', { bookingId });
+        }
+      }
+    });
+  }, []);
+
+  useEffect(() => {
+    async function checkInitialNotification() {
+      const initialNotification = await notifee.getInitialNotification();
+
+      if (initialNotification) {
+        const bookingId = initialNotification.notification?.data?.bookingId;
+
+        if (bookingId) {
+          navigate('TodayCard', { bookingId });
+        }
+      }
+    }
+
+    checkInitialNotification();
+  }, []);
+
   if (!initialRoute) {
     return (
       <View style={{ flex: 1, justifyContent: 'center', alignItems: 'center' }}>
@@ -149,11 +203,8 @@ export default function App() {
     );
   }
 
-  // --------------------------
-  // APP NAVIGATION
-  // --------------------------
   return (
-    <NavigationContainer>
+    <NavigationContainer ref={navigationRef}>
       <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRoute}>
 
         {/* AUTH FLOW */}

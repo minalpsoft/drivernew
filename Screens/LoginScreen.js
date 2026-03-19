@@ -20,61 +20,6 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-
-  // const handleLogin = async () => {
-  //   if (!mobile || !password) {
-  //     Alert.alert("Error", "Mobile and password required");
-  //     return;
-  //   }
-
-  //   try {
-  //     setLoading(true);
-  //     const res = await loginApi(mobile, password);
-
-  //     if (res.token) {
-  //       await AsyncStorage.setItem("driverToken", res.token);
-
-  //       // Get push notification token
-  //       const expoToken = await registerForPushNotificationsAsync();
-
-  //       if (expoToken) {
-  //         await fetch(`${API_BASE_URL}driver/save-token`, {
-  //           method: "POST",
-  //           headers: {
-  //             "Content-Type": "application/json",
-  //             Authorization: `Bearer ${res.token}`,
-  //           },
-  //           body: JSON.stringify({
-  //             fcmToken: expoToken,
-  //           }),
-  //         });
-  //       }
-
-  //       // success
-  //       navigation.replace("DriverDashboard");
-  //     } else {
-  //       Alert.alert("Login Failed", res.message || "Invalid credentials");
-  //     }
-  //   } catch (err) {
-  //     console.log("LOGIN ERROR:", err);
-
-  //     // Server down / network issue
-  //     if (!err.response) {
-  //       Alert.alert("Server Error", "Server is not responding");
-  //     }
-  //     // Wrong credentials
-  //     else if (err.response.status === 401) {
-  //       Alert.alert("Login Failed", "Invalid credentials");
-  //     }
-  //     // Other API errors
-  //     else {
-  //       Alert.alert("Error", err.response?.data?.message || "Something went wrong");
-  //     }
-  //   } finally {
-  //     setLoading(false);
-  //   }
-  // };
-
   const handleLogin = async () => {
     if (!mobile || !password) {
       Alert.alert("Error", "Mobile and password required");
@@ -107,7 +52,7 @@ export default function LoginScreen() {
       setLoading(false);
     }
   };
-
+  
   return (
     <LinearGradient
       colors={['#ffffff', '#f2f6ff']}

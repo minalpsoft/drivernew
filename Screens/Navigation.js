@@ -16,6 +16,7 @@ import { Linking } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import BottomTabs from '../components/BottomTabs';
 import { updateDriverLocation } from '../api/authService';
+import { CommonActions } from '@react-navigation/native';
 
 export default function Navigation({ route = {}, navigation }) {
   // const { booking, tripStarted } = route.params;
@@ -126,8 +127,8 @@ export default function Navigation({ route = {}, navigation }) {
             useNativeDriver: false,
           }).start();
 
-           updateDriverLocation(latitude, longitude)
-      .catch(err => console.log('❌ LOCATION UPDATE FAILED', err));
+          updateDriverLocation(latitude, longitude)
+            .catch(err => console.log('❌ LOCATION UPDATE FAILED', err));
 
           const target = tripStarted ? drop : pickup;
 
@@ -243,10 +244,17 @@ export default function Navigation({ route = {}, navigation }) {
 
       Alert.alert('Success', 'Trip started');
 
-      navigation.replace('Navigation', {
-        booking,
-        tripStarted: true,
-      });
+      // navigation.replace('Navigation', {
+      //   booking,
+      //   tripStarted: true,
+      // });
+
+      navigation.dispatch(
+        CommonActions.reset({
+          index: 0,
+          routes: [{ name: 'Navigation', params: { booking, tripStarted: true } }],
+        })
+      );
 
     } catch (err) {
       console.log('❌ START TRIP ERROR', err?.response?.data || err.message);

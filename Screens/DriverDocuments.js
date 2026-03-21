@@ -1,4 +1,4 @@
-import { View, Text, StyleSheet, TouchableOpacity } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity,ScrollView } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import AppLogo from '../components/AppLogo';
 import AppFileInput from '../components/AppFileInput';
@@ -129,9 +129,21 @@ export default function DriverDocuments() {
 
 
   return (
-    <LinearGradient
-      colors={['#ffffff', '#f2f6ff']}
-      style={styles.container}>
+   <LinearGradient
+         colors={['#ffffff', '#f2f6ff']}
+         style={{ flex: 1 }}
+       >
+         <ScrollView
+           showsVerticalScrollIndicator={false}
+           keyboardShouldPersistTaps="handled"
+           overScrollMode="always"
+           bounces={true}
+           contentContainerStyle={{
+             paddingBottom: 300,
+             backgroundColor: '#F7F9FC',
+             padding: 20,
+           }}
+         >
 
       <View style={styles.backContainer}>
         <TouchableOpacity onPress={() => navigation.goBack()}>
@@ -157,6 +169,7 @@ export default function DriverDocuments() {
 
       <AppButton title="Submit" onPress={handleUpload} />
 
+    </ScrollView>
     </LinearGradient>
   );
 }

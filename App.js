@@ -20,7 +20,7 @@ import notifee, { EventType } from '@notifee/react-native';
 import { navigationRef } from './navigationRef';
 import { navigate } from './navigationRef';
 import { Platform, PermissionsAndroid } from 'react-native';
- import { Linking } from 'react-native';
+import { Linking } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 
 const Stack = createNativeStackNavigator();
@@ -30,35 +30,35 @@ const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 export default function App() {
   const [initialRoute, setInitialRoute] = useState(null);
 
-const requestNotificationPermission = async () => {
-  if (Platform.OS === 'android' && Platform.Version >= 33) {
-    try {
-      // Fire-and-forget
-      PermissionsAndroid.request(
-        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
-      ).then(result => {
-        if (result !== PermissionsAndroid.RESULTS.GRANTED) {
-          Alert.alert(
-            'Enable Notifications',
-            'To receive ride requests instantly, please enable notifications in settings.',
-            [
-              { text: 'Cancel', style: 'cancel' },
-              { text: 'Open Settings', onPress: () => Linking.openSettings() },
-            ]
-          );
-        }
-      });
-    } catch (e) {
-      console.log('❌ Notification permission error', e);
+  const requestNotificationPermission = async () => {
+    if (Platform.OS === 'android' && Platform.Version >= 33) {
+      try {
+        // Fire-and-forget
+        PermissionsAndroid.request(
+          PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+        ).then(result => {
+          if (result !== PermissionsAndroid.RESULTS.GRANTED) {
+            Alert.alert(
+              'Enable Notifications',
+              'To receive ride requests instantly, please enable notifications in settings.',
+              [
+                { text: 'Cancel', style: 'cancel' },
+                { text: 'Open Settings', onPress: () => Linking.openSettings() },
+              ]
+            );
+          }
+        });
+      } catch (e) {
+        console.log('❌ Notification permission error', e);
+      }
     }
-  }
-  // iOS or older Android
-  return true;
-};
+    // iOS or older Android
+    return true;
+  };
 
-useEffect(() => {
-  requestNotificationPermission(); // <-- fire-and-forget
-}, []);
+  useEffect(() => {
+    requestNotificationPermission(); // <-- fire-and-forget
+  }, []);
 
   const registerFCMToken = async () => {
     const hasPermission = await requestUserPermission();
@@ -92,7 +92,9 @@ useEffect(() => {
         await notifee.createChannel({
           id: 'default',
           name: 'Default Channel',
-          importance: 4, // HIGH
+          importance: 4,
+          sound: 'default', // ✅ enable sound
+          vibration: true,
         });
       }
       createChannel();
@@ -237,25 +239,25 @@ useEffect(() => {
 
   return (
     <SafeAreaView style={{ flex: 1 }}>
-    <NavigationContainer ref={navigationRef}>
-      <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRoute}>
+      <NavigationContainer ref={navigationRef}>
+        <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRoute}>
 
-        {/* AUTH FLOW */}
-        <Stack.Screen name="Login" component={LoginScreen} />
-        <Stack.Screen name="OwnerRegistration" component={OwnerRegistration} />
-        <Stack.Screen name="VehicleDetails" component={VehicleDetails} />
-        <Stack.Screen name="DriverDocuments" component={DriverDocuments} />
-        <Stack.Screen name="DriverDetails" component={DriverDetails} />
-        <Stack.Screen name="DriverVerification" component={DriverVerification} />
-        <Stack.Screen name="TodayCard" component={TodayCard} />
-        <Stack.Screen name="Navigation" component={Navigation} />
-        <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
-        <Stack.Screen name="ResetPassword" component={ResetPassword} />
+          {/* AUTH FLOW */}
+          <Stack.Screen name="Login" component={LoginScreen} />
+          <Stack.Screen name="OwnerRegistration" component={OwnerRegistration} />
+          <Stack.Screen name="VehicleDetails" component={VehicleDetails} />
+          <Stack.Screen name="DriverDocuments" component={DriverDocuments} />
+          <Stack.Screen name="DriverDetails" component={DriverDetails} />
+          <Stack.Screen name="DriverVerification" component={DriverVerification} />
+          <Stack.Screen name="TodayCard" component={TodayCard} />
+          <Stack.Screen name="Navigation" component={Navigation} />
+          <Stack.Screen name="ForgotPassword" component={ForgotPassword} />
+          <Stack.Screen name="ResetPassword" component={ResetPassword} />
 
-        {/* APP FLOW */}
-        <Stack.Screen name="DriverDashboard" component={DrawerNavigator} />
-      </Stack.Navigator>
-    </NavigationContainer>
+          {/* APP FLOW */}
+          <Stack.Screen name="DriverDashboard" component={DrawerNavigator} />
+        </Stack.Navigator>
+      </NavigationContainer>
     </SafeAreaView>
   );
 }

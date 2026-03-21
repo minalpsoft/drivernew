@@ -20,6 +20,8 @@ import notifee, { EventType } from '@notifee/react-native';
 import { navigationRef } from './navigationRef';
 import { navigate } from './navigationRef';
 import { Platform, PermissionsAndroid } from 'react-native';
+ import { Linking } from 'react-native';
+import { SafeAreaView } from 'react-native-safe-area-context';
 
 const Stack = createNativeStackNavigator();
 const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
@@ -27,6 +29,36 @@ const API_BASE_URL = process.env.EXPO_PUBLIC_API_BASE_URL;
 
 export default function App() {
   const [initialRoute, setInitialRoute] = useState(null);
+
+const requestNotificationPermission = async () => {
+  if (Platform.OS === 'android' && Platform.Version >= 33) {
+    try {
+      // Fire-and-forget
+      PermissionsAndroid.request(
+        PermissionsAndroid.PERMISSIONS.POST_NOTIFICATIONS
+      ).then(result => {
+        if (result !== PermissionsAndroid.RESULTS.GRANTED) {
+          Alert.alert(
+            'Enable Notifications',
+            'To receive ride requests instantly, please enable notifications in settings.',
+            [
+              { text: 'Cancel', style: 'cancel' },
+              { text: 'Open Settings', onPress: () => Linking.openSettings() },
+            ]
+          );
+        }
+      });
+    } catch (e) {
+      console.log('❌ Notification permission error', e);
+    }
+  }
+  // iOS or older Android
+  return true;
+};
+
+useEffect(() => {
+  requestNotificationPermission(); // <-- fire-and-forget
+}, []);
 
   const registerFCMToken = async () => {
     const hasPermission = await requestUserPermission();
@@ -204,6 +236,7 @@ export default function App() {
   }
 
   return (
+    <SafeAreaView style={{ flex: 1 }}>
     <NavigationContainer ref={navigationRef}>
       <Stack.Navigator screenOptions={{ headerShown: false }} initialRouteName={initialRoute}>
 
@@ -223,5 +256,6 @@ export default function App() {
         <Stack.Screen name="DriverDashboard" component={DrawerNavigator} />
       </Stack.Navigator>
     </NavigationContainer>
+    </SafeAreaView>
   );
 }

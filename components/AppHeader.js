@@ -22,7 +22,7 @@ const styles = StyleSheet.create({
     paddingHorizontal: 20,
     paddingVertical: 20,
 
-    paddingTop: 40, // ✅ this replaces marginTop: 20
+    // paddingTop: 40, 
     backgroundColor: COLORS.primary,
     elevation: 4,
   },

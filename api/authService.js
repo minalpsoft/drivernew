@@ -19,14 +19,14 @@ export const getVehicleTypesApi  = async () => {
 
 export const loginApi = async (mobile, password) => {
   try {
-    // console.log('📡 LOGIN REQUEST 👉', mobile);
+    console.log('📡 LOGIN REQUEST 👉', mobile);
 
     const res = await api.post('/auth/login', {
       mobile,
       password,
     });
 
-    // console.log('✅ LOGIN RESPONSE 👉', res.data);
+    console.log('✅ LOGIN RESPONSE 👉', res.data);
 
     // 🔑 SAVE TOKEN (CRITICAL)
     await AsyncStorage.setItem('token', res.data.token);

@@ -28,7 +28,7 @@ export default function LoginScreen() {
 
     try {
     const res = await loginApi(mobile, password);
-
+      console.log("Login api",res)
     if (res.token) {
       await AsyncStorage.setItem('driverToken', res.token);
 

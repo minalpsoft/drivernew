@@ -20,39 +20,82 @@ export default function LoginScreen() {
   const [loading, setLoading] = useState(false);
   const [showPassword, setShowPassword] = useState(false);
 
-  const handleLogin = async () => {
+  // const handleLogin = async () => {
+  //   if (!mobile || !password) {
+  //     Alert.alert("Error", "Mobile and password required");
+  //     return;
+  //   }
+
+  //   try {
+  //   const res = await loginApi(mobile, password);
+  //     console.log("Login api",res)
+  //   if (res.token) {
+  //     await AsyncStorage.setItem('driverToken', res.token);
+
+  //     const fcmToken = await registerFCM();
+  //     if (fcmToken) {
+  //       await fetch(`${API_BASE_URL}driver/save-token`, {
+  //         method: 'POST',
+  //         headers: {
+  //           'Content-Type': 'application/json',
+  //           Authorization: `Bearer ${res.token}`,
+  //         },
+  //         body: JSON.stringify({ fcmToken }),
+  //       });
+  //     }
+
+  //     navigation.replace('DriverDashboard');
+  //   }
+  // } catch (err) {
+  //   console.log('LOGIN ERROR:', err);
+  // } finally {
+  //     setLoading(false);
+  //   }
+  // };
+  
+   const handleLogin = async () => {
     if (!mobile || !password) {
       Alert.alert("Error", "Mobile and password required");
       return;
     }
 
+    setLoading(true);
+
     try {
-    const res = await loginApi(mobile, password);
-      console.log("Login api",res)
-    if (res.token) {
+      const res = await loginApi(String(mobile).trim(), password);
+
+      if (!res?.token) {
+        Alert.alert("Login Failed", res?.message || "Invalid login response");
+        return;
+      }
+
       await AsyncStorage.setItem('driverToken', res.token);
 
-      const fcmToken = await registerFCM();
-      if (fcmToken) {
-        await fetch(`${API_BASE_URL}driver/save-token`, {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-            Authorization: `Bearer ${res.token}`,
-          },
-          body: JSON.stringify({ fcmToken }),
-        });
+      try {
+        const fcmToken = await registerFCM();
+        if (fcmToken) {
+          await fetch(`${API_BASE_URL}driver/save-token`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${res.token}`,
+            },
+            body: JSON.stringify({ fcmToken }),
+          });
+        }
+      } catch (fcmErr) {
+        Alert.alert("Warning", "Login successful, but notification setup failed.");
       }
 
       navigation.replace('DriverDashboard');
-    }
-  } catch (err) {
-    console.log('LOGIN ERROR:', err);
-  } finally {
+
+    } catch (err) {
+      Alert.alert("Login Failed", err?.message || "Something went wrong");
+    } finally {
       setLoading(false);
     }
   };
-  
+
   return (
     <LinearGradient
       colors={['#ffffff', '#f2f6ff']}
@@ -63,8 +106,12 @@ export default function LoginScreen() {
 
       <Text style={styles.title}>Driver Login</Text>
 
-      <AppInput placeholder="Enter Mobile Number" keyboardType="number-pad"
-        onChangeText={setMobile} />
+       <AppInput
+        placeholder="Enter Mobile Number"
+        keyboardType="number-pad"
+        value={mobile}
+        onChangeText={setMobile}
+      />
       <AppInput
         placeholder="Enter Password"
         secureTextEntry={!showPassword}

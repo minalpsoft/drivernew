@@ -37,9 +37,12 @@ export const loginApi = async (mobile, password) => {
     // );
 
     return res.data;
-  } catch (e) {
-    // console.log('❌ LOGIN ERROR 👉', e.response?.data || e.message);
-    throw e;
+  } catch (error) {
+    throw new Error(
+      error?.response?.data?.message ||
+      error?.response?.data?.error ||
+      "Login failed"
+    );
   }
 };
 
